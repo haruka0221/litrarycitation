@@ -8,3 +8,16 @@ app_backup_*/
 *.bz2
 *.zip
 
+
+# large archives (do not commit)
+*.tar
+*.tar.gz
+*.tgz
+*.tar.bz2
+*.bz2
+*.7z
+*.zip
+
+
+gutenberg_feeds/
+
