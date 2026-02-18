@@ -1,0 +1,10 @@
+
+# backups
+app_backup_*/
+*.tar
+*.tar.gz
+*.tgz
+*.tar.bz2
+*.bz2
+*.zip
+
