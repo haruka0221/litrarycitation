@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>抽出くん - Citation Extractor</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="full-text-viewer.css">
+    <link rel="stylesheet" href="rating-styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/text_layer_builder.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1>抽出くん - Citation Extractor</h1>
+            <p>Structural analysis of literary texts from PDF documents</p>
+        </header>
+
+        <main class="main-content" style="max-width: none !important; width: 100% !important;">
+            <div class="upload-section" id="uploadSection">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📄</div>
+                    <h3>Upload PDF Document</h3>
+                    <p>Select a PDF file containing literary texts</p>
+                    <input type="file" id="fileInput" accept=".pdf" hidden>
+                    <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                        Choose PDF File
+                    </button>
+                </div>
+            </div>
+
+            <div class="workspace" id="workspace"
+                style="display: none; height: auto !important; min-height: calc(100vh - 200px) !important; align-items: flex-start !important;">
+                <div class="pdf-viewer-container" style="height: auto !important; overflow: visible !important;">
+                    <div class="pdf-controls">
+                        <div class="navigation-controls">
+                            <button id="prevPage" disabled>← Prev</button>
+                            <div class="page-input-group">
+                                <span>Page</span>
+                                <input type="number" id="pageInput" min="1" max="1" value="1">
+                                <span>of</span>
+                                <span id="totalPages">1</span>
+                                <button id="goToPage">Go</button>
+                            </div>
+                            <button id="nextPage" disabled>Next →</button>
+                        </div>
+                        <div class="zoom-controls">
+                            <button id="zoomOut">-</button>
+                            <select id="zoomSelect">
+                                <option value="50">50%</option>
+                                <option value="75">75%</option>
+                                <option value="100" selected>100%</option>
+                                <option value="125">125%</option>
+                                <option value="150">150%</option>
+                                <option value="200">200%</option>
+                                <option value="300">300%</option>
+                                <option value="fit-width">Fit Width</option>
+                            </select>
+                            <button id="zoomIn">+</button>
+                        </div>
+                    </div>
+                    <div class="pdf-viewer" id="pdfViewer"
+                        style="height: auto !important; max-height: none !important; flex: 1 1 auto !important; min-height: 400px !important;">
+                        <div class="loading-indicator" id="loadingIndicator" style="display: none;">
+                            <div class="spinner"></div>
+                            <span>Loading page...</span>
+                        </div>
+                        <div class="pdf-container" id="pdfContainer"
+                            style="user-select: text; -webkit-user-select: text; -moz-user-select: text; -ms-user-select: text; overflow: visible !important; width: 100% !important; min-width: fit-content !important;">
+                            <!-- Pages will be dynamically added here -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="data-panel"
+                    style="position: sticky !important; top: 2rem !important; max-height: calc(100vh - 4rem) !important; overflow-y: auto !important; align-self: flex-start !important;">
+                    <div class="metadata-panel" id="metadataPanel" style="display: none;">
+                        <h3>Document Information</h3>
+                        <div class="metadata-inputs">
+                            <div class="input-group">
+                                <label for="bookTitle">Book Title:</label>
+                                <input type="text" id="bookTitle" placeholder="Detected from PDF...">
+                            </div>
+                            <div class="input-group">
+                                <label for="bookAuthor">Author:</label>
+                                <input type="text" id="bookAuthor" placeholder="Detected from PDF...">
+                            </div>
+                            <div class="input-group">
+                                <label for="bookSubject">Subject:</label>
+                                <input type="text" id="bookSubject" placeholder="Detected from PDF...">
+                            </div>
+                            <div class="input-group">
+                                <label for="bookYear">Year:</label>
+                                <input type="number" id="bookYear" placeholder="YYYY">
+                            </div>
+                            <div class="metadata-actions">
+                                <button id="updateMetadata">Update Info</button>
+                                <button id="resetMetadata">Reset</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="selection-inputs">
+                        <div class="selection-header">
+                            <h3>Text Selection</h3>
+                            <div class="auto-fill-toggle">
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="autoFillToggle" checked>
+                                    <span class="toggle-slider"></span>
+                                </label>
+                                <span class="toggle-label">Auto-fill</span>
+                            </div>
+                        </div>
+
+                        <div class="current-target-indicator" id="currentTargetIndicator">
+                            <span class="indicator-icon">👉</span>
+                            <span class="indicator-text">Next → <strong id="nextFieldName">Target Text</strong></span>
+                        </div>
+
+                        <div class="input-group" id="targetTextGroup">
+                            <label for="targetText">Target Text:</label>
+                            <textarea id="targetText" placeholder="Click to select text from the PDF..."></textarea>
+                        </div>
+                        <div class="input-group" id="sourceInfoGroup">
+                            <label for="sourceInfo">Source Text:</label>
+                            <textarea id="sourceInfo" placeholder="Click to select footnote or reference..."></textarea>
+                            <!-- ✅ Find Sources ボタン（常に表示） -->
+                            <div class="citation-controls" id="citationControls">
+                                <button id="findSourcesBtn" class="find-sources-btn">
+                                    <span class="btn-icon">🔍</span>
+                                    Find Sources
+                                </button>
+                                <div class="citation-status" id="citationStatus"></div>
+                            </div>
+                        </div>
+                        <div class="action-buttons">
+                            <button id="saveData">Save Pair</button>
+                            <button id="clearData">Clear</button>
+                        </div>
+                    </div>
+
+                    
+
+
+                    <!-- ========================================
+                         🆕 略語抽出セクション
+                         ======================================== -->
+                    <div class="abbreviations-section" id="abbreviationsSectionContainer" style="
+                        margin-bottom: 20px; 
+                        padding: 15px; 
+                        background: #f5f5f5; 
+                        border-radius: 8px; 
+                        display: none;
+                    ">
+                        <div style="
+                            display: flex; 
+                            justify-content: space-between; 
+                            align-items: center; 
+                            margin-bottom: 15px;
+                        ">
+                            <h3 style="margin: 0; font-size: 18px; color: #333;">
+                                📚 Extract Abbreviations
+                            </h3>
+                            <button id="extractAbbrBtn" style="
+                                padding: 10px 20px; 
+                                background: #4CAF50; 
+                                color: white; 
+                                border: none; 
+                                border-radius: 5px; 
+                                cursor: pointer; 
+                                font-size: 14px; 
+                                font-weight: bold;
+                                transition: background 0.3s;
+                            " onmouseover="this.style.background='#45a049'" onmouseout="this.style.background='#4CAF50'">
+                                🔍 Auto-Extract
+                            </button>
+                        </div>
+
+                        <div class="loading-spinner" id="abbrLoadingSpinner" style="
+                            display: none;
+                            text-align: center;
+                            padding: 20px;
+                        ">
+                            <div style="
+                                border: 3px solid #f3f3f3;
+                                border-top: 3px solid #4CAF50;
+                                border-radius: 50%;
+                                width: 30px;
+                                height: 30px;
+                                animation: spin 1s linear infinite;
+                                margin: 0 auto;
+                            "></div>
+                        </div>
+
+                        <div id="abbr-results" style="
+                            background: white; 
+                            border: 1px solid #ddd; 
+                            border-radius: 5px; 
+                            padding: 15px; 
+                            min-height: 100px; 
+                            max-height: 300px; 
+                            overflow-y: auto; 
+                            display: none;
+                        ">
+                            <div id="abbr-list"></div>
+                        </div>
+
+                        <div id="abbrEmptyMessage" style="
+                            text-align: center; 
+                            color: #999; 
+                            padding: 20px;
+                            font-size: 14px;
+                        ">
+                            ℹ Click "Auto-Extract" to start
+                        </div>
+
+                        <div style="
+                            margin-top: 15px;
+                            display: none;
+                            gap: 10px;
+                            flex-direction: row;
+                        " id="downloadButtonsContainer">
+                            <button id="downloadAbbrJson" style="
+                                flex: 1;
+                                padding: 8px 15px;
+                                background: #2196F3;
+                                color: white;
+                                border: none;
+                                border-radius: 5px;
+                                cursor: pointer;
+                                font-size: 13px;
+                            " onclick="if (window.abbrevExtractor) window.abbrevExtractor.downloadAsJSON()">
+                                💾 JSON
+                            </button>
+                            <button id="downloadAbbrCsv" style="
+                                flex: 1;
+                                padding: 8px 15px;
+                                background: #2196F3;
+                                color: white;
+                                border: none;
+                                border-radius: 5px;
+                                cursor: pointer;
+                                font-size: 13px;
+                            " onclick="if (window.abbrevExtractor) window.abbrevExtractor.downloadAsCSV()">
+                                💾 CSV
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ===== テキストペア抽出セクション ===== -->
+                    <!-- 重要: このセクションは data-panel の内部に配置されています -->
+                    <div id="textPairsSectionContainer" style="display: none;">
+                        <div style="background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border: 1px solid #e0e0e0;">
+                            <h3 style="margin-top: 0; margin-bottom: 10px; color: #333;">📖 Extract Text Pairs</h3>
+                            <p style="margin: 0 0 15px 0; color: #666; font-size: 0.9em;">Automatically extract target and source texts from footnotes on this page</p>
+
+                            <button id="extractTextPairsBtn" style="background: #4CAF50; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-size: 1em; font-weight: bold; margin-bottom: 15px; transition: background 0.3s;" onmouseover="this.style.background='#45a049'" onmouseout="this.style.background='#4CAF50'">
+                                📖 Extract Text Pairs
+                            </button>
+
+                            <div id="pairsLoadingSpinner" style="display: none; text-align: center; margin: 15px 0;">
+                                <div style="border: 4px solid #f3f3f3; border-top: 4px solid #4CAF50; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 0 auto;"></div>
+                                <p style="color: #999; margin-top: 10px;">Processing...</p>
+                            </div>
+
+                            <div id="text-pairs-results" style="display: none;">
+                                <h4 style="color: #333; margin-top: 20px; margin-bottom: 15px;">Found Pairs:</h4>
+                                <div id="text-pairs-list" style="overflow-x: auto; border: 1px solid #ddd; border-radius: 4px;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <div class="data-list">
+                        <h3>Collected Data</h3>
+                        <div class="data-count">0 pairs saved</div>
+                        <div id="savedData" class="saved-data-container"></div>
+                        <div class="export-controls">
+                            <button id="exportJson">Export as JSON</button>
+                            <button id="exportCsv">Export as CSV</button>
+                        </div>
+                    </div>
+
+                    
+
+
+
+
+
+
+
+
+                </div>
+            </div>
+        </main>
+
+        <div class="status-bar" id="statusBar">
+            Ready to upload PDF...
+        </div>
+    </div>
+
+    <!-- ================================================== -->
+    <!-- MODALS -->
+    <!-- ================================================== -->
+
+    <!-- Citation Candidates Modal -->
+    <div class="modal-overlay" id="citationModal" style="display: none;">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2>Citation Sources Found</h2>
+                <button class="modal-close" id="closeCitationModal">&times;</button>
+                <div class="citation-search">
+                    <input
+                        class="citation-search-input"
+                        id="citationSearchInput"
+                        placeholder="Enter citation or work name..."
+                    />
+                    <button id="searchAgainBtn" class="search-again-btn">
+                        🔍 Search
+                    </button>
+                </div>
+                <div class="search-tips">
+                    💡 Try: "Paradise Lost 1-10", "Genesis 1:1", or "Absalom and Achitophel"
+                </div>
+            </div>
+
+            <div class="source-type-tabs">
+                <button class="tab-btn active" data-tab="all">All Sources</button>
+                <button class="tab-btn" data-tab="literature">Literature</button>
+                <button class="tab-btn" data-tab="bible">Bible</button>
+            </div>
+
+            <div class="candidates-container" id="candidatesContainer">
+                <div id="citationCandidates"></div>
+                <div class="loading-candidates" id="loadingCandidates">
+                    <div class="spinner"></div>
+                    <span>Searching sources...</span>
+                </div>
+                <div class="candidates-list" id="candidatesList"></div>
+                <div class="no-candidates" id="noCandidates" style="display: none;">
+                    <div class="no-results-icon">📚</div>
+                    <h3>No sources found</h3>
+                    <p>Try a different search term above, or check for typos.</p>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancelCitationLookup">Cancel</button>
+                <button class="btn-primary" id="useCurrentSearch">Use Current Search</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Selection Confirmation Dialog -->
+    <div class="modal-overlay" id="confirmationModal" style="display: none;">
+        <div class="modal-container small">
+            <div class="modal-header">
+                <h2>Confirm Source Selection</h2>
+                <button class="modal-close" id="closeConfirmationModal">&times;</button>
+            </div>
+
+            <div class="modal-content">
+                <div class="selection-summary">
+                    <div class="summary-section">
+                        <h4>Selected Source:</h4>
+                        <div class="source-preview" id="selectedSourcePreview"></div>
+                    </div>
+                    <div class="summary-section">
+                        <h4>Target Text:</h4>
+                        <div class="target-preview" id="targetTextPreview"></div>
+                    </div>
+                </div>
+
+                <!-- Search Box for Re-searching -->
+                <div class="citation-search-box">
+                    <label for="confirmationCitationInput">
+                        <strong>Search for sources:</strong>
+                    </label>
+                    <div class="search-input-group">
+                        <input 
+                            type="text" 
+                            id="confirmationCitationInput" 
+                        />
+                    </div>
+                </div>
+
+                <!-- Influence Rating Section -->
+                <div class="rating-section">
+                    <div class="rating-header">
+                        <h4>⭐ Influence Rating</h4>
+                        <button class="rating-info-btn" id="showRatingGuide" type="button" title="Show rating criteria">
+                            ℹ️ Guide
+                        </button>
+                    </div>
+                    
+                    <div class="rating-options">
+                        <label class="rating-option">
+                            <input type="radio" name="influenceRating" value="5" required>
+                            <span class="rating-label">
+                                <span class="rating-number">5</span>
+                                <span class="rating-desc">Strong influence (cited) / つよい影響</span>
+                            </span>
+                        </label>
+                        <label class="rating-option">
+                            <input type="radio" name="influenceRating" value="4">
+                            <span class="rating-label">
+                                <span class="rating-number">4</span>
+                                <span class="rating-desc">Moderate influence (source) / 中程度の影響</span>
+                            </span>
+                        </label>
+                        <label class="rating-option">
+                            <input type="radio" name="influenceRating" value="3">
+                            <span class="rating-label">
+                                <span class="rating-number">3</span>
+                                <span class="rating-desc">Some influence (association) / 少しの影響</span>
+                            </span>
+                        </label>
+                        <label class="rating-option">
+                            <input type="radio" name="influenceRating" value="2">
+                            <span class="rating-label">
+                                <span class="rating-number">2</span>
+                                <span class="rating-desc">Different passage (mentioned) / 別の箇所</span>
+                            </span>
+                        </label>
+                        <label class="rating-option">
+                            <input type="radio" name="influenceRating" value="1">
+                            <span class="rating-label">
+                                <span class="rating-number">1</span>
+                                <span class="rating-desc">Similar author (not cited) / 同種の著者</span>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="rating-guide" id="ratingGuide" style="display: none;">
+                        <div class="guide-content">
+                            <h5>Rating Criteria / 評価基準</h5>
+                            <div class="guide-item">
+                                <strong>5:</strong> Critics mentioned and strongly influenced - citation<br>
+                                <span class="guide-jp">該当箇所の指摘（注）があり、つよい影響が認められる</span>
+                            </div>
+                            <div class="guide-item">
+                                <strong>4:</strong> Critics mentioned and moderately influenced – source, borrowing, repeating the same theme<br>
+                                <span class="guide-jp">該当箇所の指摘（注）があり、中程度に影響があると認められる</span>
+                            </div>
+                            <div class="guide-item">
+                                <strong>3:</strong> Critics mentioned and somewhat influenced – association, source<br>
+                                <span class="guide-jp">該当箇所の指摘（注）があり、少し影響があると認められる</span>
+                            </div>
+                            <div class="guide-item">
+                                <strong>2:</strong> Influence mentioned but not admitted – source text A and influenced text B but different lines<br>
+                                <span class="guide-jp">影響があるが認められない - 作品自体は影響あると指摘のある詩作品であるが、その影響は別の箇所である</span>
+                            </div>
+                            <div class="guide-item">
+                                <strong>1:</strong> Influence may not exist – not mentioned, but same or similar taste author's texts<br>
+                                <span class="guide-jp">影響はないかもしれない - 影響があるとの指摘はないが、同じまたは同種の著者の作品である</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="rating-validation" id="ratingValidation" style="display: none; color: #d32f2f; margin-top: 8px;">
+                        ⚠️ Please select a rating before saving
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancelSelection">Cancel</button>
+                <button class="btn-primary" id="confirmSelection">Confirm & Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full-Text Viewer Modal -->
+    <div class="full-text-modal" id="fullTextModal" style="display: none;">
+        <div class="full-text-modal-container">
+            <div class="full-text-header">
+                <h3 id="viewer-title">Select Text Range</h3>
+                <div class="viewer-instructions" id="viewer-instructions">
+                    <div class="instruction-item">📍 Click line to start selection</div>
+                    <div class="instruction-item">⌨️ Shift+Click to extend range</div>
+                    <div class="instruction-item">📏 Loading...</div>
+                </div>
+            </div>
+
+            <div class="text-search-container" id="textSearchContainer" style="display: none;">
+                <input type="text" class="text-search-input" id="textSearchInput" placeholder="Search within text...">
+                <div class="search-results-info" id="searchResultsInfo"></div>
+            </div>
+
+            <div class="text-viewer-container">
+                <div id="text-viewer" class="text-viewer-loading">
+                    <div class="loading-spinner"></div>
+                    <div>Loading full text...</div>
+                </div>
+            </div>
+
+            <div class="selection-info-container">
+                <div id="selection-info">
+                    <div class="no-selection">
+                        <span class="selection-icon">📄</span>
+                        Click lines to make selection
+                    </div>
+                </div>
+            </div>
+
+            <div class="full-text-actions">
+                <div class="action-group">
+                    <button class="btn cancel-btn" id="cancelFullTextViewer">Cancel</button>
+                </div>
+                <div class="action-group">
+                    <button class="btn confirm-btn" id="confirm-selection" disabled>
+                        Confirm Selection
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================== -->
+    <!-- SCRIPTS (Order is CRITICAL!)
+         1. Configuration & Base Utilities
+         2. Providers & Loaders
+         3. Full-Text Viewer (MUST be before citation-integration.js)
+         4. Citation Integration (depends on FullTextViewer)
+         5. Main App
+    ================================================== -->
+
+    <!-- Step 1: Configuration & Base Utilities -->
+    <script src="corpus-config.js"></script>
+    <script src="extractLineRange.js"></script>
+
+    <!-- Step 2: Providers & Loaders -->
+    <script src="BibleProvider.js"></script>
+    <script src="GutenbergMirrorLoader.js"></script>
+    <script src="TextCleaner.js"></script>
+    <script src="CacheManager.js"></script>
+    <script src="OnDemandTextLoader.js"></script>
+    <script src="ExtendedCSVCatalogSystem.js"></script>
+
+    <!-- Step 3: Viewer Components (MUST be BEFORE citation-integration.js!) -->
+    <script src="full-text-viewer.js"></script>
+
+    <!-- Step 4: Citation Integration (depends on FullTextViewer) -->
+    <script src="citation-integration.js"></script>
+
+    <!-- Step 5: Main Application -->
+    <script src="app.js"></script>
+</body>
+
+</html>

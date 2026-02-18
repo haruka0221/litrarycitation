@@ -1,0 +1,4 @@
+source,work_id,title,author,language,text_path,format,year,subjects,metadata
+bible,kjv,King James Version,,en,texts/bible/eng-eng-kjv.txt,verse,,Bible,"{""vref_path"": ""texts/bible/vref.txt"", ""version"": ""KJV""}"
+bible,vulgate,Vulgate,,la,texts/bible/lat-lat-vul.txt,verse,,Bible,"{""vref_path"": ""texts/bible/vref.txt"", ""version"": ""Vulgate""}"
+bible,byzantine,Byzantine Greek,,grc,texts/bible/grc-grcbyz.txt,verse,,Bible,"{""vref_path"": ""texts/bible/vref.txt"", ""version"": ""Byzantine""}"

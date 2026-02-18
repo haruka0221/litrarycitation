@@ -1,0 +1,9 @@
+{
+  "files.exclude": {
+    "**/*.htm": true,
+    "texts/gutenberg": true
+  },
+  "search.exclude": {
+    "**/*.htm": true
+  }
+}
