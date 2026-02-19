@@ -21,3 +21,14 @@ app_backup_*/
 
 gutenberg_feeds/
 
+
+# big data (keep out of git)
+gutenberg_feeds/
+app_backup_*/
+bible_data/
+node_modules/
+.venv/
+__pycache__/
+*.sqlite
+*.db
+
